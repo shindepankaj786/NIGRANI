@@ -1,0 +1,1 @@
+cd D:\Nigrani; npm run build; npm start

@@ -22,6 +22,7 @@ let activeCameras = {
 
 let sseClients = [];
 let globalAlerts = [];
+const lastAlertTime = {};
 
 function broadcast(eventName, data) {
   const payload = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -37,6 +38,9 @@ function broadcast(eventName, data) {
 
 // SSE Stream
 app.get('/api/stream', (req, res) => {
+  if (req.socket && typeof req.socket.setNoDelay === 'function') {
+    req.socket.setNoDelay(true);
+  }
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -44,7 +48,7 @@ app.get('/api/stream', (req, res) => {
     'Access-Control-Allow-Origin': '*'
   });
 
-  res.write(`event: status\ndata: ${JSON.stringify({ state: 'connected', message: 'Connected to RakshaNet Stream Hub' })}\n\n`);
+  res.write(`event: status\ndata: ${JSON.stringify({ state: 'connected', message: 'Connected to NIGRANI Stream Hub' })}\n\n`);
   sseClients.push(res);
 
   req.on('close', () => {
@@ -54,7 +58,7 @@ app.get('/api/stream', (req, res) => {
 
 // Start Camera Stream
 app.post('/api/connect', (req, res) => {
-  const { id = 'cam_default', name, rtspUrl, username, password, fps, confidence, classes, overcrowdThreshold, showHeatmap, restrictedZone } = req.body;
+  const { id = 'cam_default', name, rtspUrl, username, password, fps, confidence, classes, overcrowdThreshold, bagAlertSeconds, showHeatmap, restrictedZone } = req.body;
 
   if (!rtspUrl) {
     return res.status(400).json({ error: 'RTSP URL or Camera index is required.' });
@@ -83,8 +87,9 @@ app.post('/api/connect', (req, res) => {
     rtspUrl: fullUrl,
     fps: fps || 15,
     confidence: confidence || 0.45,
-    classes: classes || 'person,car,motorcycle,bus,truck,bicycle,dog',
-    overcrowdThreshold: overcrowdThreshold || 5,
+    classes: classes || 'person,vehicle,bag,possible_weapon,dog,cat',
+    overcrowdThreshold: overcrowdThreshold ?? 5,
+    bagAlertSeconds: bagAlertSeconds ?? 10,
     showHeatmap: showHeatmap || false,
     restrictedZone: restrictedZone || []
   };
@@ -94,7 +99,9 @@ app.post('/api/connect', (req, res) => {
     fullUrl,
     '--fps', String(cameraConfig.fps),
     '--confidence', String(cameraConfig.confidence),
-    '--classes', cameraConfig.classes
+    '--classes', cameraConfig.classes,
+    '--overcrowd', String(cameraConfig.overcrowdThreshold),
+    '--bag-timer', String(cameraConfig.bagAlertSeconds)
   ];
 
   console.log(`[NIGRANI] Starting camera [${id}]: python ${args.join(' ')}`);
@@ -122,19 +129,24 @@ app.post('/api/connect', (req, res) => {
           const msg = JSON.parse(line);
 
           if (msg.type === 'frame') {
-            // Push alerts to global alerts list if present
+            // Push alerts to global alerts list if present (throttled per camera+type)
             if (msg.alerts && msg.alerts.length > 0) {
+              const nowMs = Date.now();
               msg.alerts.forEach(a => {
-                const newAlert = {
-                  id: Date.now() + Math.random(),
-                  cameraId: id,
-                  cameraName: cameraConfig.name,
-                  timestamp: new Date().toLocaleTimeString(),
-                  ...a
-                };
-                globalAlerts.unshift(newAlert);
-                if (globalAlerts.length > 100) globalAlerts.pop();
-                broadcast('security_alert', newAlert);
+                const key = `${id}:${a.type}`;
+                if (!lastAlertTime[key] || nowMs - lastAlertTime[key] >= 4000) {
+                  lastAlertTime[key] = nowMs;
+                  const newAlert = {
+                    id: nowMs + Math.random(),
+                    cameraId: id,
+                    cameraName: cameraConfig.name,
+                    timestamp: new Date().toLocaleTimeString(),
+                    ...a
+                  };
+                  globalAlerts.unshift(newAlert);
+                  if (globalAlerts.length > 100) globalAlerts.pop();
+                  broadcast('security_alert', newAlert);
+                }
               });
             }
 
@@ -178,7 +190,7 @@ app.post('/api/connect', (req, res) => {
 
 // Update Live Controls (Intrusion zones, Heatmap, Thresholds)
 app.post('/api/config', (req, res) => {
-  const { id = 'cam_default', confidence, fps, classes, restrictedZone, overcrowdThreshold, showHeatmap } = req.body;
+  const { id = 'cam_default', confidence, fps, classes, restrictedZone, overcrowdThreshold, bagAlertSeconds, showHeatmap } = req.body;
 
   const cam = activeCameras[id];
   if (cam && cam.process && cam.process.stdin.writable) {
@@ -188,6 +200,7 @@ app.post('/api/config', (req, res) => {
     if (classes !== undefined) cmd.classes = classes;
     if (restrictedZone !== undefined) cmd.restrictedZone = restrictedZone;
     if (overcrowdThreshold !== undefined) cmd.overcrowdThreshold = overcrowdThreshold;
+    if (bagAlertSeconds !== undefined) cmd.bagAlertSeconds = bagAlertSeconds;
     if (showHeatmap !== undefined) cmd.showHeatmap = showHeatmap;
 
     cam.process.stdin.write(JSON.stringify(cmd) + '\n');

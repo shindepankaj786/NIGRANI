@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 
 const Icons = {
   Eye: () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   ),
   Camera: () => (
@@ -14,96 +15,96 @@ const Icons = {
   ),
   Grid: () => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
+      <rect x="3" y="3" width="7" height="7" />
+      <rect x="14" y="3" width="7" height="7" />
+      <rect x="14" y="14" width="7" height="7" />
+      <rect x="3" y="14" width="7" height="7" />
     </svg>
   ),
   Plus: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  ),
-  Zap: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
   ),
   Play: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21" /></svg>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+      <polygon points="5,3 19,12 5,21" />
+    </svg>
   ),
   Square: () => (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2" /></svg>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+    </svg>
   ),
   Refresh: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 21h5v-5" />
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+      <path d="M16 21h5v-5" />
     </svg>
   ),
-  CameraSnapshot: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  ),
-  AlertTriangle: () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
-    </svg>
-  ),
-  Bug: () => (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" /><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" /><path d="M12 20v-9" />
+  Download: () => (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
     </svg>
   )
 };
 
-const EXPANDED_CLASSES = [
-  { name: 'person', label: 'Person', icon: '👤', initial: true },
-  { name: 'possible_weapon', label: 'Possible Weapon*', icon: '⚠️', initial: true },
-  { name: 'dog', label: 'Dog', icon: '🐕', initial: true },
-  { name: 'cat', label: 'Cat', icon: '🐈', initial: true },
-  { name: 'car', label: 'Car', icon: '🚗', initial: true },
-  { name: 'motorcycle', label: 'Motorcycle', icon: '🏍️', initial: true },
-  { name: 'bicycle', label: 'Bicycle', icon: '🚲', initial: true },
+const DETECTION_CLASSES = [
+  { name: 'person', label: 'Person', initial: true },
+  { name: 'vehicle', label: 'Vehicle (All)', initial: true },
+  { name: 'bag', label: 'Bag (Any)', initial: true },
+  { name: 'possible_weapon', label: 'Possible Weapon*', initial: true },
+  { name: 'dog', label: 'Dog', initial: false },
+  { name: 'cat', label: 'Cat', initial: false },
 ];
 
+const VEHICLE_CLASSES = new Set([
+  'car', 'sedan', 'suv', 'taxi', 'cab',
+  'motorcycle', 'bike', 'motorbike', 'scooter',
+  'bus', 'truck', 'tempo', 'van', 'pickup',
+  'auto', 'autorickshaw', 'rickshaw', 'tractor',
+  'bicycle', 'train'
+]);
+
 export default function App() {
-  // Multi-Camera List State
   const [cameras, setCameras] = useState([
-    { id: 'cam_1', name: 'Main Entrance Camera', url: '0' },
-    { id: 'cam_2', name: 'Parking Lot Camera', url: 'rtsp://wowzaec2demo.streamlock.net/vod/mp4:BigBuckBunny_115k.mp4' },
-    { id: 'cam_3', name: 'Corridor CCTV', url: '0' },
-    { id: 'cam_4', name: 'Perimeter Checkpoint', url: '0' },
+    { id: 'cam_1', name: 'Main Entrance', url: '0' },
+    { id: 'cam_2', name: 'RTSP Sample', url: 'rtsp://wowzaec2demo.streamlock.net/vod/mp4:BigBuckBunny_115k.mp4' },
   ]);
-
   const [activeCamId, setActiveCamId] = useState('cam_1');
-  const [viewMode, setViewMode] = useState('single'); // 'single' | 'grid'
+  const [viewMode, setViewMode] = useState('single');
 
-  // Active Camera Input State
-  const [cameraName, setCameraName] = useState('Main Entrance Camera');
+  const [cameraName, setCameraName] = useState('Main Entrance');
   const [rtspUrl, setRtspUrl] = useState('0');
 
-  // New Camera Form Modal State
   const [showAddModal, setShowAddModal] = useState(false);
   const [newCamName, setNewCamName] = useState('');
   const [newCamUrl, setNewCamUrl] = useState('');
 
-  // AI Config State
   const [confidence, setConfidence] = useState(0.5);
   const [targetFps, setTargetFps] = useState(10);
   const [overcrowdThreshold, setOvercrowdThreshold] = useState(5);
+  const [bagAlertSeconds, setBagAlertSeconds] = useState(10);
   const [enabledClasses, setEnabledClasses] = useState(
-    new Set(EXPANDED_CLASSES.filter(c => c.initial).map(c => c.name))
+    () => new Set(DETECTION_CLASSES.filter(c => c.initial).map(c => c.name))
   );
 
-  // Live Camera Streams State map (camId -> { image, detections, stats, state })
   const [cameraFeeds, setCameraFeeds] = useState({});
   const [detectionLog, setDetectionLog] = useState([]);
+  const [alertLog, setAlertLog] = useState([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [snapshotData, setSnapshotData] = useState(null);
   const [showDebug, setShowDebug] = useState(false);
 
   const eventSourceRef = useRef(null);
+  const activeCamIdRef = useRef(activeCamId);
+  activeCamIdRef.current = activeCamId;
 
-  // Sync active camera selection
   useEffect(() => {
     const found = cameras.find(c => c.id === activeCamId);
     if (found) {
@@ -112,22 +113,23 @@ export default function App() {
     }
   }, [activeCamId, cameras]);
 
-  // ---- SSE Stream Listener ----
   const connectSSE = useCallback(() => {
     if (eventSourceRef.current) eventSourceRef.current.close();
-
     const es = new EventSource('/api/stream');
 
     es.addEventListener('status', (e) => {
       try {
         const data = JSON.parse(e.data);
-        const camId = data.id || activeCamId;
+        if (!data.id) return;
         setCameraFeeds(prev => ({
           ...prev,
-          [camId]: {
-            ...(prev[camId] || {}),
+          [data.id]: {
+            ...(prev[data.id] || {}),
             state: data.state || 'connecting',
-            message: data.message || ''
+            message: data.message || '',
+            width: data.width || prev[data.id]?.width,
+            height: data.height || prev[data.id]?.height,
+            videoFps: data.fps || prev[data.id]?.videoFps,
           }
         }));
       } catch { /* ignore */ }
@@ -136,33 +138,44 @@ export default function App() {
     es.addEventListener('frame', (e) => {
       try {
         const data = JSON.parse(e.data);
-        const camId = data.cameraId || activeCamId;
+        const camId = data.cameraId || activeCamIdRef.current;
 
         setCameraFeeds(prev => ({
           ...prev,
           [camId]: {
+            ...(prev[camId] || {}),
             image: `data:image/jpeg;base64,${data.image}`,
             detections: data.detections || [],
+            alerts: data.alerts || [],
             stats: data.stats || {},
             state: 'running'
           }
         }));
 
-        if (camId === activeCamId && data.detections && data.detections.length > 0) {
+        if (camId === activeCamIdRef.current && data.detections?.length > 0) {
           setDetectionLog(prev => {
-            const newEntries = data.detections.map(d => ({
-              id: Date.now() + Math.random(),
-              ...d,
+            const entries = data.detections.map(d => ({
+              id: `${Date.now()}-${Math.random()}`,
+              class: d.rawClass ? `${d.class} (${d.rawClass})` : d.class,
+              confidence: d.confidence,
+              durationSec: d.durationSec,
               timestamp: data.stats?.timestamp || new Date().toLocaleTimeString()
             }));
-            return [...newEntries, ...prev].slice(0, 30);
+            return [...entries, ...prev].slice(0, 25);
           });
         }
       } catch { /* ignore */ }
     });
 
+    es.addEventListener('security_alert', (e) => {
+      try {
+        const alert = JSON.parse(e.data);
+        setAlertLog(prev => [alert, ...prev].slice(0, 10));
+      } catch { /* ignore */ }
+    });
+
     eventSourceRef.current = es;
-  }, [activeCamId]);
+  }, []);
 
   useEffect(() => {
     connectSSE();
@@ -171,17 +184,41 @@ export default function App() {
     };
   }, [connectSSE]);
 
-  // ---- Camera Control API Calls ----
+  const sendConfigUpdate = useCallback(async (camId) => {
+    try {
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: camId,
+          confidence,
+          fps: targetFps,
+          classes: Array.from(enabledClasses),
+          overcrowdThreshold,
+          bagAlertSeconds
+        })
+      });
+    } catch { /* ignore */ }
+  }, [confidence, targetFps, enabledClasses, overcrowdThreshold, bagAlertSeconds]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (cameraFeeds[activeCamId]?.state === 'running') {
+        sendConfigUpdate(activeCamId);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [activeCamId, cameraFeeds, sendConfigUpdate]);
+
   const handleConnectCamera = async (camId = activeCamId, name = cameraName, url = rtspUrl) => {
     if (!url.trim()) {
-      setErrorMessage('Invalid RTSP configuration. Specify RTSP URL or camera index 0.');
+      setErrorMessage('Enter an RTSP URL or webcam index (e.g. 0).');
       return;
     }
     setErrorMessage('');
-
     setCameraFeeds(prev => ({
       ...prev,
-      [camId]: { ...(prev[camId] || {}), state: 'connecting' }
+      [camId]: { ...(prev[camId] || {}), state: 'connecting', message: 'Connecting...' }
     }));
 
     try {
@@ -190,21 +227,27 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: camId,
-          name: name,
+          name,
           rtspUrl: url.trim(),
           fps: targetFps,
           confidence,
-          classes: Array.from(enabledClasses).join(',')
+          classes: Array.from(enabledClasses).join(','),
+          overcrowdThreshold,
+          bagAlertSeconds
         })
       });
       const data = await res.json();
-      if (!res.ok) setErrorMessage(data.error || 'Unable to connect to camera stream.');
+      if (!res.ok) {
+        setErrorMessage(data.error || 'Unable to connect to camera stream.');
+      } else {
+        setTimeout(() => sendConfigUpdate(camId), 1200);
+      }
     } catch (err) {
-      setErrorMessage(`Unable to connect to camera stream. ${err.message}`);
+      setErrorMessage(`Unable to connect to camera stream (${err.message}).`);
     }
   };
 
-  const handleStopDetection = async (camId = activeCamId) => {
+  const handleStopCamera = async (camId = activeCamId) => {
     try {
       await fetch('/api/stop', {
         method: 'POST',
@@ -212,9 +255,9 @@ export default function App() {
         body: JSON.stringify({ id: camId })
       });
       setCameraFeeds(prev => {
-        const copy = { ...prev };
-        delete copy[camId];
-        return copy;
+        const next = { ...prev };
+        delete next[camId];
+        return next;
       });
     } catch { /* ignore */ }
   };
@@ -222,200 +265,200 @@ export default function App() {
   const handleAddCamera = (e) => {
     e.preventDefault();
     if (!newCamName.trim() || !newCamUrl.trim()) return;
-    const newId = `cam_${Date.now()}`;
-    const newCam = { id: newId, name: newCamName.trim(), url: newCamUrl.trim() };
-    setCameras(prev => [...prev, newCam]);
-    setActiveCamId(newId);
+    const id = `cam_${Date.now()}`;
+    const cam = { id, name: newCamName.trim(), url: newCamUrl.trim() };
+    setCameras(prev => [...prev, cam]);
+    setActiveCamId(id);
     setShowAddModal(false);
     setNewCamName('');
     setNewCamUrl('');
-    handleConnectCamera(newId, newCam.name, newCam.url);
+    handleConnectCamera(id, cam.name, cam.url);
   };
 
-  const handleUpdateConfig = async () => {
-    try {
-      await fetch('/api/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: activeCamId,
-          confidence,
-          fps: targetFps,
-          classes: Array.from(enabledClasses),
-          overcrowdThreshold
-        })
-      });
-    } catch { /* ignore */ }
+  const handleRemoveCamera = (e, camId) => {
+    e.stopPropagation();
+    if (cameras.length <= 1) return;
+    handleStopCamera(camId);
+    setCameras(prev => {
+      const remaining = prev.filter(c => c.id !== camId);
+      if (activeCamId === camId && remaining[0]) {
+        setActiveCamId(remaining[0].id);
+      }
+      return remaining;
+    });
   };
-
-  useEffect(() => {
-    const timeout = setTimeout(handleUpdateConfig, 300);
-    return () => clearTimeout(timeout);
-  }, [confidence, targetFps, enabledClasses, overcrowdThreshold]);
 
   const toggleClass = (name) => {
     setEnabledClasses(prev => {
       const next = new Set(prev);
-      if (next.has(name)) next.delete(name); else next.add(name);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
       return next;
     });
   };
 
   const activeFeed = cameraFeeds[activeCamId] || {};
   const isRunning = activeFeed.state === 'running' && Boolean(activeFeed.image);
+  const isConnecting = activeFeed.state === 'connecting';
   const activeDetections = activeFeed.detections || [];
   const activeStats = activeFeed.stats || {};
 
   const personCount = activeDetections.filter(d => d.class.toLowerCase() === 'person').length;
-  const vehicleCount = activeDetections.filter(d => ['car', 'motorcycle', 'bus', 'truck', 'bicycle'].includes(d.class.toLowerCase())).length;
+  const vehicleCount = activeDetections.filter(d => VEHICLE_CLASSES.has(d.class.toLowerCase())).length;
+  const bagCount = activeDetections.filter(d => d.class.toLowerCase() === 'bag').length;
   const weaponCount = activeDetections.filter(d => d.class.toLowerCase().includes('weapon')).length;
   const totalCount = activeDetections.length;
   const latestDetection = activeDetections[0] || null;
+  const maxBagDurationSec = activeStats.maxBagDurationSec || 0;
+  const isOvercrowded = isRunning && personCount >= overcrowdThreshold;
+  const isBagAlert = isRunning && enabledClasses.has('bag') && bagAlertSeconds > 0 && (activeStats.bagAlertActive || maxBagDurationSec >= bagAlertSeconds);
+
+  const statusText = isRunning ? 'Detection Running' : isConnecting ? 'Connecting...' : 'Standby';
+  const statusClass = isRunning ? 'status-pill--live' : isConnecting ? 'status-pill--connecting' : '';
 
   return (
-    <div className="app-container">
-      {/* ---- TOP HEADER BAR ---- */}
-      <header className="top-bar">
-        <div className="top-bar__brand">
-          <div className="top-bar__logo-icon"><Icons.Eye /></div>
-          <div>
-            <span className="top-bar__title">NIGRANI</span>
-            <span className="top-bar__subtitle">AI-Powered CCTV Intelligence & Real-Time Detection</span>
+    <div className="app">
+      {/* Header */}
+      <header className="header">
+        <div className="brand">
+          <div className="brand__mark"><Icons.Eye /></div>
+          <div className="brand__text">
+            <span className="brand__name">NIGRANI</span>
+            <span className="brand__sub">AI-Powered CCTV Intelligence &amp; Real-Time Detection</span>
           </div>
         </div>
 
-        {/* Multi-Camera View Switcher */}
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div className="view-tabs" role="tablist" aria-label="View mode">
           <button
-            className={`btn ${viewMode === 'single' ? 'btn--primary' : 'btn--ghost'}`}
-            style={{ width: 'auto', padding: '4px 10px', fontSize: 11 }}
+            type="button"
+            className={`view-tab ${viewMode === 'single' ? 'view-tab--active' : ''}`}
             onClick={() => setViewMode('single')}
           >
-            <Icons.Camera /> Focused Camera View
+            <Icons.Camera /> Single View
           </button>
           <button
-            className={`btn ${viewMode === 'grid' ? 'btn--primary' : 'btn--ghost'}`}
-            style={{ width: 'auto', padding: '4px 10px', fontSize: 11 }}
+            type="button"
+            className={`view-tab ${viewMode === 'grid' ? 'view-tab--active' : ''}`}
             onClick={() => setViewMode('grid')}
           >
-            <Icons.Grid /> Multi-Camera Grid
+            <Icons.Grid /> Multi-Camera ({cameras.length})
           </button>
         </div>
 
-        <div className="top-bar__status">
-          <div className={`status-chip ${isRunning ? 'status-chip--running' : 'status-chip--idle'}`}>
-            <span className="status-dot" />
-            {isRunning ? '🟢 AI Detection Running' : 'Camera Standby'}
+        <div className="header__right">
+          <div className={`status-pill ${statusClass}`}>
+            <span className="status-pill__dot" />
+            <span>{statusText}</span>
           </div>
         </div>
       </header>
 
-      {/* ---- MAIN WORKSPACE ---- */}
-      <div className="main-content">
-
-        {/* ---- LEFT SIDEBAR CONTROLS ---- */}
-        <aside className="sidebar">
-          {/* Multiple Cameras Selector */}
-          <div className="sidebar__section">
-            <div className="sidebar__title" style={{ justifyContent: 'space-between' }}>
-              <span><Icons.Camera /> Camera Feeds</span>
-              <button
-                className="btn btn--ghost"
-                style={{ width: 'auto', padding: '2px 6px', fontSize: 10 }}
-                onClick={() => setShowAddModal(true)}
-              >
-                <Icons.Plus /> Add Cam
+      {/* Main 3-Pane Workspace */}
+      <div className="workspace">
+        {/* Left Controls */}
+        <aside className="panel panel--left">
+          <div className="section">
+            <div className="section__header">
+              <span className="section__title">01 · Camera Feeds</span>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowAddModal(true)}>
+                <Icons.Plus /> Add
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 }}>
+            <div className="cam-list">
               {cameras.map(cam => {
-                const feed = cameraFeeds[cam.id] || {};
-                const active = activeCamId === cam.id;
+                const live = Boolean(cameraFeeds[cam.id]?.image);
+                const active = cam.id === activeCamId;
                 return (
                   <div
                     key={cam.id}
-                    style={{
-                      padding: '6px 10px',
-                      background: active ? 'rgba(37,99,235,0.15)' : 'var(--bg-input)',
-                      border: `1px solid ${active ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
-                      borderRadius: 3,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: 11
-                    }}
+                    className={`cam-item ${active ? 'cam-item--active' : ''}`}
                     onClick={() => setActiveCamId(cam.id)}
                   >
-                    <span style={{ fontWeight: active ? 700 : 500 }}>{cam.name}</span>
-                    <span style={{ fontSize: 9, color: feed.image ? '#4ade80' : '#8092b0', fontFamily: 'JetBrains Mono' }}>
-                      {feed.image ? '● LIVE' : 'OFFLINE'}
+                    <span className="cam-item__name">{cam.name}</span>
+                    <span className="cam-item__right">
+                      <span className={`cam-badge ${live ? 'cam-badge--live' : ''}`}>
+                        {live ? 'LIVE' : 'OFF'}
+                      </span>
+                      {cameras.length > 1 && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Remove camera"
+                          onClick={(e) => handleRemoveCamera(e, cam.id)}
+                        >
+                          ×
+                        </button>
+                      )}
                     </span>
                   </div>
                 );
               })}
             </div>
 
-            {/* Active Camera Config */}
-            <div className="form-group">
-              <label className="form-label">Camera Name</label>
-              <input
-                className="form-input"
-                type="text"
-                value={cameraName}
-                onChange={e => {
-                  setCameraName(e.target.value);
-                  setCameras(prev => prev.map(c => c.id === activeCamId ? { ...c, name: e.target.value } : c));
-                }}
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">RTSP URL / Stream Source *</label>
-              <input
-                className="form-input"
-                type="text"
-                value={rtspUrl}
-                onChange={e => {
-                  setRtspUrl(e.target.value);
-                  setCameras(prev => prev.map(c => c.id === activeCamId ? { ...c, url: e.target.value } : c));
-                }}
-              />
-            </div>
-
-            <div className="btn-group">
-              {!isRunning ? (
-                <button className="btn btn--primary" onClick={() => handleConnectCamera()}>
-                  <Icons.Play /> Connect Camera
-                </button>
-              ) : (
-                <button className="btn btn--danger" onClick={() => handleStopDetection()}>
-                  <Icons.Square /> Stop Stream
-                </button>
-              )}
-              <button className="btn btn--ghost" onClick={() => handleConnectCamera()} title="Reconnect Camera">
-                <Icons.Refresh /> Reconnect
-              </button>
-            </div>
-
-            {errorMessage && (
-              <div className="error-box">
-                <Icons.AlertTriangle /> <span>{errorMessage}</span>
+            <div className="cam-config-box">
+              <div className="field">
+                <label className="field__label" htmlFor="cam-name">Camera Name</label>
+                <input
+                  id="cam-name"
+                  className="input"
+                  type="text"
+                  value={cameraName}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setCameraName(val);
+                    setCameras(prev => prev.map(c => c.id === activeCamId ? { ...c, name: val } : c));
+                  }}
+                />
               </div>
-            )}
+
+              <div className="field">
+                <label className="field__label" htmlFor="rtsp-url">RTSP URL / Index</label>
+                <input
+                  id="rtsp-url"
+                  className="input input--mono"
+                  type="text"
+                  placeholder="rtsp://... or 0"
+                  value={rtspUrl}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setRtspUrl(val);
+                    setCameras(prev => prev.map(c => c.id === activeCamId ? { ...c, url: val } : c));
+                  }}
+                />
+              </div>
+
+              <div className="btn-row">
+                {!isRunning ? (
+                  <button type="button" className="btn btn--primary" onClick={() => handleConnectCamera()}>
+                    <Icons.Play /> Connect
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn--danger" onClick={() => handleStopCamera()}>
+                    <Icons.Square /> Stop
+                  </button>
+                )}
+                <button type="button" className="btn btn--secondary" onClick={() => handleConnectCamera()}>
+                  <Icons.Refresh /> Reconnect
+                </button>
+              </div>
+            </div>
+
+            {errorMessage && <div className="error-banner">{errorMessage}</div>}
           </div>
 
-          {/* AI Settings */}
-          <div className="sidebar__section">
-            <div className="sidebar__title"><Icons.Zap /> AI Detection Settings</div>
+          <div className="section">
+            <div className="section__header">
+              <span className="section__title">02 · Detection Rules</span>
+            </div>
 
-            <div className="slider-control">
-              <div className="slider-control__header">
-                <span>Confidence Threshold</span>
-                <span className="slider-control__value">{Math.round(confidence * 100)}%</span>
+            <div className="field">
+              <div className="field__label">
+                <span>Confidence</span>
+                <span className="field__value">{Math.round(confidence * 100)}%</span>
               </div>
               <input
+                className="range"
                 type="range"
                 min="0.5"
                 max="1.0"
@@ -425,163 +468,191 @@ export default function App() {
               />
             </div>
 
-            <div className="slider-control">
-              <div className="slider-control__header">
-                <span>Overcrowding Alert Threshold</span>
-                <span className="slider-control__value">{overcrowdThreshold} persons</span>
+            <div className="field">
+              <div className="field__label">
+                <span>Overcrowding Limit</span>
+                <span className="field__value">{overcrowdThreshold} people</span>
               </div>
               <input
+                className="range"
                 type="range"
                 min="1"
-                max="20"
+                max="100"
                 step="1"
                 value={overcrowdThreshold}
-                onChange={e => setOvercrowdThreshold(parseInt(e.target.value))}
+                onChange={e => setOvercrowdThreshold(parseInt(e.target.value, 10))}
               />
-              <div style={{ fontSize: 10, color: personCount >= overcrowdThreshold && isRunning ? '#f87171' : 'var(--text-muted)', marginTop: 2 }}>
-                {isRunning && personCount >= overcrowdThreshold
-                  ? `⚠ OVERCROWDING: ${personCount} persons detected (threshold: ${overcrowdThreshold})`
-                  : `Alert triggers when ≥ ${overcrowdThreshold} persons are detected`}
+              <div className={`field__hint ${isOvercrowded ? 'field__hint--alert' : ''}`}>
+                {isOvercrowded
+                  ? `ALERT: ${personCount} people in frame (limit ${overcrowdThreshold})`
+                  : `Alerts at ${overcrowdThreshold}+ people`}
               </div>
             </div>
 
-            <div className="form-group">
-              <label className="form-label">AI Processing Rate</label>
-              <select
-                className="form-input"
-                value={targetFps}
-                onChange={e => setTargetFps(parseInt(e.target.value))}
-              >
-                <option value={5}>5 FPS</option>
-                <option value={10}>10 FPS (Standard Default)</option>
-                <option value={15}>15 FPS</option>
-                <option value={20}>20 FPS</option>
-              </select>
+            <div className="field">
+              <div className="field__label">
+                <span>Bag Timer Alert</span>
+                <span className="field__value">{bagAlertSeconds}s</span>
+              </div>
+              <input
+                className="range"
+                type="range"
+                min="1"
+                max="120"
+                step="1"
+                value={bagAlertSeconds}
+                onChange={e => setBagAlertSeconds(parseInt(e.target.value, 10))}
+              />
+              <div className={`field__hint ${isBagAlert ? 'field__hint--alert' : ''}`}>
+                {isBagAlert
+                  ? `ALERT: Bag in frame ${Math.floor(maxBagDurationSec)}s (limit ${bagAlertSeconds}s)`
+                  : bagCount > 0 && isRunning
+                    ? `Tracking bag: ${Math.floor(maxBagDurationSec)}s / ${bagAlertSeconds}s`
+                    : `Alerts if bag stays ${bagAlertSeconds}s+`}
+              </div>
             </div>
 
-            <button className="btn btn--ghost" style={{ marginTop: 6 }} onClick={() => setSnapshotData({ image: activeFeed.image, detections: activeDetections, timestamp: new Date().toLocaleTimeString() })} disabled={!activeFeed.image}>
-              <Icons.CameraSnapshot /> Capture Detection Snapshot
+            <div className="field">
+              <div className="field__label">
+                <span>AI Rate</span>
+                <span className="field__value">{targetFps} FPS</span>
+              </div>
+              <div className="fps-group" role="group" aria-label="AI Processing Rate">
+                {[5, 10, 15, 20].map(fpsVal => (
+                  <button
+                    key={fpsVal}
+                    type="button"
+                    className={`fps-btn ${targetFps === fpsVal ? 'fps-btn--active' : ''}`}
+                    onClick={() => setTargetFps(fpsVal)}
+                  >
+                    {fpsVal}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--secondary btn--full"
+              disabled={!activeFeed.image}
+              onClick={() => setSnapshotData({
+                image: activeFeed.image,
+                detections: activeDetections,
+                timestamp: new Date().toLocaleTimeString(),
+                camera: cameraName
+              })}
+            >
+              <Icons.Download /> Capture Snapshot
             </button>
           </div>
 
-          {/* Expanded Class Filters */}
-          <div className="sidebar__section">
-            <div className="sidebar__title">Detection Classes</div>
-            <div className="class-grid">
-              {EXPANDED_CLASSES.map(cls => (
-                <div
-                  key={cls.name}
-                  className={`class-checkbox ${enabledClasses.has(cls.name) ? 'class-checkbox--active' : ''}`}
-                  onClick={() => toggleClass(cls.name)}
-                >
-                  <input type="checkbox" checked={enabledClasses.has(cls.name)} readOnly />
-                  <span>{cls.icon} {cls.label}</span>
-                </div>
-              ))}
+          <div className="section">
+            <div className="section__header">
+              <span className="section__title">03 · Target Classes</span>
             </div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 6, fontStyle: 'italic' }}>
-              * Weapon detection highlights possible objects requiring human verification.
+            <div className="class-grid">
+              {DETECTION_CLASSES.map(cls => {
+                const checked = enabledClasses.has(cls.name);
+                return (
+                  <label key={cls.name} className={`class-item ${checked ? 'class-item--active' : ''}`}>
+                    <input type="checkbox" checked={checked} onChange={() => toggleClass(cls.name)} />
+                    <span className="class-item__box" aria-hidden="true" />
+                    <span>{cls.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="field__hint" style={{ marginTop: 8 }}>
+              Vehicle (All): car, bike, truck, bus, bicycle, tempo*.<br />
+              * Possible weapons require verification; custom-train for dedicated tempo labels.
             </div>
           </div>
         </aside>
 
-        {/* ---- CENTER LIVE WORKSPACE ---- */}
-        <div className="feed-area">
-          <div className="telemetry-strip">
-            <div className="telemetry-item">
-              <span>STATUS:</span>
-              <span className="telemetry-item__val" style={{ color: isRunning ? '#4ade80' : '#f87171' }}>
-                {isRunning ? 'CONNECTED' : 'DISCONNECTED'}
-              </span>
+        {/* Center Video Workspace */}
+        <main className="stage">
+          {isOvercrowded && (
+            <div className="alert-bar alert-bar--danger">
+              <span>Overcrowding Alert: {personCount} people detected on {cameraName} (threshold: {overcrowdThreshold})</span>
             </div>
-            <div className="telemetry-item">
-              <span>ACTIVE CAM:</span>
-              <span className="telemetry-item__val">{cameraName}</span>
+          )}
+
+          {isBagAlert && (
+            <div className="alert-bar alert-bar--danger">
+              <span>Bag Alert: Bag present in frame for {Math.floor(maxBagDurationSec)}s on {cameraName} (timer: {bagAlertSeconds}s)</span>
             </div>
-            <div className="telemetry-item">
-              <span>VIDEO FPS:</span>
-              <span className="telemetry-item__val">{isRunning ? (activeStats.videoFps || 25) : '—'}</span>
+          )}
+
+          {isRunning && weaponCount > 0 && (
+            <div className="alert-bar alert-bar--warning">
+              <span>Possible Weapon Detected ({weaponCount}) — Human verification required</span>
             </div>
-            <div className="telemetry-item">
-              <span>AI FPS:</span>
-              <span className="telemetry-item__val" style={{ color: '#38bdf8' }}>{isRunning ? (activeStats.aiFps || targetFps) : '—'}</span>
-            </div>
-            <div className="telemetry-item">
-              <span>LATENCY:</span>
-              <span className="telemetry-item__val">{isRunning ? `${activeStats.inferenceTimeMs || 0}ms` : '—'}</span>
-            </div>
-            <div className="telemetry-item">
-              <span>ACCURACY:</span>
-              <span className="telemetry-item__val" style={{ color: '#4ade80' }}>HIGH (YOLOv8s)</span>
-            </div>
-          </div>
+          )}
 
           {viewMode === 'single' ? (
-            <div className="feed-container">
-              {activeFeed.image ? (
-                <>
-                  <img className="feed-image" src={activeFeed.image} alt="Nigrani CCTV Feed" />
-                  <div className="feed-hud-live">
-                    <span className="feed-hud-live__dot" />
-                    <span>LIVE — {cameraName}</span>
+            <div className="video-wrap">
+              <div className="video-frame">
+                {activeFeed.image ? (
+                  <>
+                    <img className="video-img" src={activeFeed.image} alt={`${cameraName} live feed`} />
+                    <div className="live-badge">
+                      <span className="live-badge__dot" />
+                      <span>REC · {cameraName}{activeStats.timestamp ? ` · ${activeStats.timestamp}` : ''}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="empty-state">
+                    <div className="empty-state__icon"><Icons.Camera /></div>
+                    <div className="empty-state__title">
+                      {isConnecting ? 'Connecting to Camera...' : 'No Active Stream'}
+                    </div>
+                    <div className="empty-state__desc">
+                      {isConnecting
+                        ? activeFeed.message || 'Opening video stream and loading YOLOv8...'
+                        : 'Select a camera on the left and click Connect to start real-time detection.'}
+                    </div>
                   </div>
-                </>
-              ) : (
-                <div style={{ textAlign: 'center', color: '#64748b' }}>
-                  <div style={{ fontSize: 44, marginBottom: 10 }}>📹</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: '#94a3b8' }}>Camera Feed Standby</div>
-                  <div style={{ fontSize: 12, marginTop: 4 }}>
-                    {activeFeed.state === 'connecting'
-                      ? activeFeed.message || 'Connecting stream...'
-                      : 'Select a camera and click "Connect Camera" to view live AI feed'
-                    }
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           ) : (
-            /* Multi-Camera 2x2 Grid View */
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, padding: 6, flex: 1, overflow: 'hidden' }}>
+            <div className="cam-grid">
               {cameras.map(cam => {
                 const feed = cameraFeeds[cam.id] || {};
-                const isActive = activeCamId === cam.id;
+                const camLive = feed.state === 'running' && Boolean(feed.image);
                 return (
                   <div
                     key={cam.id}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: `1px solid ${isActive ? 'var(--accent-blue)' : 'var(--border-subtle)'}`,
-                      borderRadius: 3,
-                      position: 'relative',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      overflow: 'hidden'
-                    }}
+                    className={`grid-card ${cam.id === activeCamId ? 'grid-card--active' : ''}`}
                     onClick={() => setActiveCamId(cam.id)}
                   >
-                    <div style={{ padding: '4px 8px', background: '#090d16', fontSize: 11, display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontWeight: 600 }}>{cam.name}</span>
-                      <span style={{ color: feed.image ? '#4ade80' : '#8092b0', fontSize: 10, fontFamily: 'JetBrains Mono' }}>
-                        {feed.image ? '● LIVE' : 'OFFLINE'}
-                      </span>
-                    </div>
-                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-                      {feed.image ? (
-                        <img src={feed.image} style={{ width: '100%', height: '100%', objectFit: 'contain' }} alt={cam.name} />
+                    <div className="grid-card__head">
+                      <span>{cam.name}</span>
+                      {camLive ? (
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--sm"
+                          onClick={(e) => { e.stopPropagation(); handleStopCamera(cam.id); }}
+                        >
+                          Stop
+                        </button>
                       ) : (
-                        <div style={{ textAlign: 'center', color: '#64748b', fontSize: 11 }}>
-                          <div>📹 {cam.name}</div>
-                          <button
-                            className="btn btn--primary"
-                            style={{ fontSize: 10, padding: '3px 8px', margin: '6px auto 0', width: 'auto' }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleConnectCamera(cam.id, cam.name, cam.url);
-                            }}
-                          >
-                            Connect
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--sm"
+                          onClick={(e) => { e.stopPropagation(); handleConnectCamera(cam.id, cam.name, cam.url); }}
+                        >
+                          Connect
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid-card__body">
+                      {feed.image ? (
+                        <img src={feed.image} alt={cam.name} />
+                      ) : (
+                        <span className="empty-state__desc">
+                          {feed.state === 'connecting' ? 'Connecting...' : 'Offline'}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -590,110 +661,185 @@ export default function App() {
             </div>
           )}
 
-          {/* Technical Status Footer */}
-          <div style={{ padding: '6px 14px', background: '#090e19', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#64748b', fontFamily: 'JetBrains Mono' }}>
-            <span>NIGRANI ENGINE: RTSP → OpenCV → YOLOv8s → SSE Stream</span>
-            <span style={{ cursor: 'pointer', color: '#38bdf8' }} onClick={() => setShowDebug(!showDebug)}>
-              <Icons.Bug /> {showDebug ? 'Hide Debug' : 'Developer Debug Panel'}
-            </span>
+          <div className="stage-footer">
+            <div className="metrics-inline">
+              <span className="metric-chip">
+                Camera: <strong>{isRunning ? 'Connected' : isConnecting ? 'Connecting' : 'Disconnected'}</strong>
+              </span>
+              <span className="metric-chip">
+                Video FPS: <strong>{isRunning ? (activeStats.videoFps ?? '—') : '—'}</strong>
+              </span>
+              <span className="metric-chip">
+                AI FPS: <strong>{isRunning ? (activeStats.aiFps ?? targetFps) : '—'}</strong>
+              </span>
+              <span className="metric-chip">
+                Latency: <strong>{isRunning ? `${activeStats.inferenceTimeMs ?? 0} ms` : '—'}</strong>
+              </span>
+              {activeFeed.width && activeFeed.height && (
+                <span className="metric-chip">
+                  Resolution: <strong>{activeFeed.width}×{activeFeed.height}</strong>
+                </span>
+              )}
+            </div>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowDebug(v => !v)}>
+              {showDebug ? 'Hide Debug' : 'Debug'}
+            </button>
           </div>
 
           {showDebug && (
-            <div className="debug-drawer">
-              <div>Camera Status: {activeFeed.state || 'IDLE'} | Stream: {rtspUrl}</div>
-              <div>Frames Recv: {activeStats.framesReceived || 0} | Processed: {activeStats.framesProcessed || 0}</div>
-              <div>AI FPS: {activeStats.aiFps || 0} | Latency: {activeStats.inferenceTimeMs || 0}ms</div>
+            <div className="debug-box">
+              <span>Model: {activeStats.modelName || 'yolov8s.pt'} ({activeStats.device || 'auto'})</span>
+              <span>Source: {rtspUrl}</span>
+              <span>State: {activeFeed.state || 'idle'}</span>
+              <span>Frames Recv: {activeStats.framesReceived || 0}</span>
+              <span>Processed: {activeStats.framesProcessed || 0}</span>
             </div>
           )}
-        </div>
+        </main>
 
-        {/* ---- RIGHT INTELLIGENCE PANEL ---- */}
-        <div className="right-panel">
-          <div className="sidebar__section">
-            <div className="sidebar__title">Detection Results</div>
+        {/* Right Detection Summary */}
+        <aside className="panel panel--right">
+          <div className="section">
+            <div className="section__header">
+              <span className="section__title">Detection Summary</span>
+            </div>
+
             <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-card__val" style={{ color: '#38bdf8' }}>{personCount}</div>
-                <div className="stat-card__label">People</div>
+              <div className="stat-box">
+                <div className="stat-box__val" style={{ color: personCount > 0 ? 'var(--green)' : 'var(--text-primary)' }}>{personCount}</div>
+                <div className="stat-box__label">People</div>
               </div>
-              <div className="stat-card">
-                <div className="stat-card__val" style={{ color: '#f59e0b' }}>{vehicleCount}</div>
-                <div className="stat-card__label">Vehicles</div>
+              <div className="stat-box">
+                <div className="stat-box__val" style={{ color: 'var(--olive-bright)' }}>{vehicleCount}</div>
+                <div className="stat-box__label">Vehicles</div>
               </div>
-              <div className="stat-card">
-                <div className="stat-card__val" style={{ color: weaponCount > 0 ? '#ef4444' : '#8092b0' }}>{weaponCount}</div>
-                <div className="stat-card__label">Weapons*</div>
+              <div className="stat-box">
+                <div className="stat-box__val" style={{ color: isBagAlert ? 'var(--red)' : (bagCount > 0 ? 'var(--yellow)' : 'var(--text-primary)') }}>{bagCount}</div>
+                <div className="stat-box__label">Bags</div>
               </div>
-              <div className="stat-card">
-                <div className="stat-card__val" style={{ color: '#4ade80' }}>{totalCount}</div>
-                <div className="stat-card__label">Total Objects</div>
+              <div className="stat-box">
+                <div className="stat-box__val" style={{ color: weaponCount > 0 ? 'var(--red)' : 'var(--text-muted)' }}>{weaponCount}</div>
+                <div className="stat-box__label">Weapons*</div>
               </div>
             </div>
 
-            <div style={{ marginTop: 10, padding: 8, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 3 }}>
-              <div style={{ fontSize: 9, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>Latest Detection</div>
-              <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2, color: latestDetection ? '#4ade80' : 'var(--text-muted)' }}>
-                {latestDetection ? `${latestDetection.class.toUpperCase()} — ${Math.round(latestDetection.confidence * 100)}%` : 'No Detections'}
+            <div className="latest-box">
+              <div className="latest-box__label">Latest Detection · Total: {totalCount}</div>
+              <div className="latest-box__val" style={{ color: latestDetection ? 'var(--yellow)' : 'var(--text-muted)' }}>
+                {latestDetection
+                  ? `${latestDetection.class.toUpperCase()} · ${Math.round(latestDetection.confidence * 100)}%`
+                  : 'No detections'}
               </div>
             </div>
           </div>
 
-          <div className="sidebar__section" style={{ paddingBottom: 4 }}>
-            <div className="sidebar__title">Live Detection Feed</div>
+          {alertLog.length > 0 && (
+            <div className="section">
+              <div className="section__header">
+                <span className="section__title">Alerts ({alertLog.length})</span>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAlertLog([])}>
+                  Clear
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 130, overflowY: 'auto' }}>
+                {alertLog.map(a => (
+                  <div key={a.id} className="error-banner" style={{ marginTop: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{a.cameraName || 'Camera'} · {a.timestamp}</div>
+                    <div>{a.message}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="section" style={{ paddingBottom: 10 }}>
+            <div className="section__header" style={{ marginBottom: 0 }}>
+              <span className="section__title">Recent Activity</span>
+            </div>
           </div>
-          <div className="detection-log">
+
+          <div className="feed-list">
             {detectionLog.length === 0 ? (
-              <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-muted)', paddingTop: 16 }}>
-                {isRunning ? 'No objects detected.' : 'Connect camera to view detection feed.'}
+              <div className="empty-state__desc" style={{ textAlign: 'center', paddingTop: 16 }}>
+                {isRunning ? 'No objects detected yet.' : 'Connect a camera to see detections.'}
               </div>
             ) : (
               detectionLog.map(entry => (
-                <div key={entry.id} className="detection-row">
-                  <span className="detection-row__time">{entry.timestamp}</span>
-                  <span className="detection-row__class" style={{ color: entry.class.toLowerCase().includes('weapon') ? '#f59e0b' : 'inherit' }}>
+                <div key={entry.id} className="feed-row">
+                  <span className="feed-row__time">{entry.timestamp}</span>
+                  <span
+                    className="feed-row__name"
+                    style={{ color: entry.class.toLowerCase().includes('weapon') ? 'var(--yellow)' : 'inherit' }}
+                  >
                     {entry.class}
                   </span>
-                  <span className="detection-row__conf">{Math.round(entry.confidence * 100)}%</span>
+                  <span className="feed-row__conf">{Math.round(entry.confidence * 100)}%</span>
                 </div>
               ))
             )}
           </div>
-        </div>
+        </aside>
       </div>
 
-      {/* Modal: Add New Camera */}
+      {/* Add Camera Modal */}
       {showAddModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <form style={{ background: 'var(--bg-panel)', border: '1px solid var(--border-subtle)', padding: 20, borderRadius: 4, width: 340 }} onSubmit={handleAddCamera}>
-            <h3 style={{ fontSize: 14, marginBottom: 12, display: 'flex', justifyContent: 'space-between' }}>
-              <span>📷 Register New Camera</span>
-              <button type="button" className="btn btn--ghost" style={{ width: 'auto', padding: '2px 6px' }} onClick={() => setShowAddModal(false)}>✕</button>
-            </h3>
-            <div className="form-group">
-              <label className="form-label">Camera Name</label>
-              <input className="form-input" required value={newCamName} onChange={e => setNewCamName(e.target.value)} placeholder="e.g. Back Gate Camera" />
+        <div className="modal-backdrop" onClick={() => setShowAddModal(false)}>
+          <form className="modal" onSubmit={handleAddCamera} onClick={e => e.stopPropagation()}>
+            <div className="modal__head">
+              <span className="modal__title">Add Camera</span>
+              <button type="button" className="icon-btn" onClick={() => setShowAddModal(false)}>×</button>
             </div>
-            <div className="form-group">
-              <label className="form-label">RTSP Stream URL / Index</label>
-              <input className="form-input" required value={newCamUrl} onChange={e => setNewCamUrl(e.target.value)} placeholder="rtsp://192.168.1.100:554/live or 0" />
+            <div className="field">
+              <label className="field__label" htmlFor="new-cam-name">Camera Name</label>
+              <input
+                id="new-cam-name"
+                className="input"
+                required
+                placeholder="e.g. Back Gate"
+                value={newCamName}
+                onChange={e => setNewCamName(e.target.value)}
+              />
             </div>
-            <div className="btn-group">
-              <button type="submit" className="btn btn--primary">Add & Connect</button>
-              <button type="button" className="btn btn--ghost" onClick={() => setShowAddModal(false)}>Cancel</button>
+            <div className="field">
+              <label className="field__label" htmlFor="new-cam-url">RTSP URL or Webcam Index</label>
+              <input
+                id="new-cam-url"
+                className="input input--mono"
+                required
+                placeholder="rtsp://192.168.1.100:554/stream or 0"
+                value={newCamUrl}
+                onChange={e => setNewCamUrl(e.target.value)}
+              />
+            </div>
+            <div className="btn-row" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn--secondary" onClick={() => setShowAddModal(false)}>Cancel</button>
+              <button type="submit" className="btn btn--primary">Add &amp; Connect</button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Modal: Snapshot */}
+      {/* Snapshot Modal */}
       {snapshotData && snapshotData.image && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'var(--bg-panel)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: 16, maxWidth: '80vw', maxHeight: '85vh', overflow: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-              <h3 style={{ fontSize: 13 }}>📷 Detection Snapshot ({snapshotData.timestamp})</h3>
-              <button className="btn btn--ghost" style={{ width: 'auto', padding: '2px 6px' }} onClick={() => setSnapshotData(null)}>✕ Close</button>
+        <div className="modal-backdrop" onClick={() => setSnapshotData(null)}>
+          <div className="modal modal--wide" onClick={e => e.stopPropagation()}>
+            <div className="modal__head">
+              <span className="modal__title">Snapshot · {snapshotData.camera} ({snapshotData.timestamp})</span>
+              <button type="button" className="icon-btn" onClick={() => setSnapshotData(null)}>×</button>
             </div>
-            <img src={snapshotData.image} style={{ maxWidth: '100%', borderRadius: 3 }} alt="Snapshot" />
+            <img className="snapshot-img" src={snapshotData.image} alt="Detection snapshot" />
+            {snapshotData.detections.length === 0 ? (
+              <div className="empty-state__desc">No objects detected in this frame.</div>
+            ) : (
+              <div className="feed-list" style={{ padding: 0, maxHeight: 180 }}>
+                {snapshotData.detections.map((d, idx) => (
+                  <div key={idx} className="feed-row">
+                    <span className="feed-row__name">{d.class}</span>
+                    <span className="feed-row__conf">{Math.round(d.confidence * 100)}%</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
