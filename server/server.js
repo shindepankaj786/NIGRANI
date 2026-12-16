@@ -22,7 +22,109 @@ let activeCameras = {
 
 let sseClients = [];
 let globalAlerts = [];
+let emailLogs = [];
 const lastAlertTime = {};
+const lastEmailTime = {};
+const emailInFlight = new Set();
+
+let emailConfig = {
+  enabled: process.env.NIGRANI_EMAIL_ENABLED === 'true',
+  senderEmail: process.env.NIGRANI_SENDER_EMAIL || '',
+  senderPassword: process.env.NIGRANI_EMAIL_PASSWORD || '',
+  recipientEmail: process.env.NIGRANI_RECIPIENT_EMAIL || '',
+  smtpHost: process.env.NIGRANI_SMTP_HOST || '',
+  smtpPort: Number(process.env.NIGRANI_SMTP_PORT) || 587,
+  cooldownSec: 30
+};
+
+function getSafeEmailConfig() {
+  return {
+    enabled: emailConfig.enabled,
+    senderEmail: emailConfig.senderEmail,
+    recipientEmail: emailConfig.recipientEmail,
+    smtpHost: emailConfig.smtpHost,
+    smtpPort: emailConfig.smtpPort,
+    cooldownSec: emailConfig.cooldownSec,
+    hasPassword: Boolean(emailConfig.senderPassword)
+  };
+}
+
+function sendEmailViaPython(payload) {
+  return new Promise((resolve) => {
+    const scriptPath = path.join(__dirname, 'email_notifier.py');
+    const proc = spawn('python', [scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+
+    proc.stdout.on('data', (d) => { stdout += d.toString(); });
+    proc.stderr.on('data', (d) => { stderr += d.toString(); });
+
+    proc.on('close', (code) => {
+      try {
+        const parsed = JSON.parse(stdout.trim() || '{}');
+        if (parsed.ok) return resolve({ ok: true });
+        return resolve({ ok: false, error: parsed.error || stderr.trim() || `Exit code ${code}` });
+      } catch {
+        return resolve({ ok: false, error: stderr.trim() || stdout.trim() || `Exit code ${code}` });
+      }
+    });
+
+    proc.on('error', (err) => {
+      resolve({ ok: false, error: err.message });
+    });
+
+    proc.stdin.write(JSON.stringify(payload));
+    proc.stdin.end();
+  });
+}
+
+async function dispatchAlertEmail(alert, imageBase64 = '') {
+  if (!emailConfig.enabled || !emailConfig.senderEmail) return;
+
+  const key = `${alert.cameraId || 'cam'}:${alert.type || 'alert'}`;
+  const nowMs = Date.now();
+  const cooldownMs = Math.max(5, Number(emailConfig.cooldownSec) || 30) * 1000;
+
+  if (emailInFlight.has(key)) return;
+  if (lastEmailTime[key] && (nowMs - lastEmailTime[key]) < cooldownMs) return;
+
+  emailInFlight.add(key);
+  lastEmailTime[key] = nowMs;
+
+  const target = emailConfig.recipientEmail || emailConfig.senderEmail;
+  const result = await sendEmailViaPython({
+    senderEmail: emailConfig.senderEmail,
+    senderPassword: emailConfig.senderPassword,
+    recipientEmail: target,
+    smtpHost: emailConfig.smtpHost,
+    smtpPort: emailConfig.smtpPort,
+    alert,
+    imageBase64
+  });
+
+  emailInFlight.delete(key);
+
+  const entry = {
+    id: Date.now() + Math.random(),
+    timestamp: new Date().toLocaleTimeString(),
+    to: target,
+    from: emailConfig.senderEmail,
+    alertType: alert.type,
+    cameraName: alert.cameraName,
+    ok: result.ok,
+    error: result.error || null
+  };
+
+  emailLogs.unshift(entry);
+  if (emailLogs.length > 20) emailLogs.pop();
+  broadcast('email_status', entry);
+
+  if (!result.ok) {
+    console.error(`[NIGRANI Email] Failed to send alert email: ${result.error}`);
+  } else {
+    console.log(`[NIGRANI Email] Alert email sent from ${emailConfig.senderEmail} to ${target}`);
+  }
+}
 
 function broadcast(eventName, data) {
   const payload = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -146,6 +248,7 @@ app.post('/api/connect', (req, res) => {
                   globalAlerts.unshift(newAlert);
                   if (globalAlerts.length > 100) globalAlerts.pop();
                   broadcast('security_alert', newAlert);
+                  dispatchAlertEmail(newAlert, msg.image || '');
                 }
               });
             }
@@ -237,6 +340,72 @@ app.post('/api/stop', (req, res) => {
 // Get Alerts Endpoint
 app.get('/api/alerts', (req, res) => {
   res.json(globalAlerts);
+});
+
+// Email Alert Pipeline Endpoints
+app.get('/api/email-config', (req, res) => {
+  res.json(getSafeEmailConfig());
+});
+
+app.post('/api/email-config', (req, res) => {
+  const { enabled, senderEmail, senderPassword, recipientEmail, smtpHost, smtpPort, cooldownSec } = req.body || {};
+
+  if (senderEmail !== undefined) emailConfig.senderEmail = String(senderEmail).trim();
+  if (recipientEmail !== undefined) emailConfig.recipientEmail = String(recipientEmail).trim();
+  if (smtpHost !== undefined) emailConfig.smtpHost = String(smtpHost).trim();
+  if (smtpPort !== undefined && smtpPort !== '') emailConfig.smtpPort = Number(smtpPort) || 587;
+  if (cooldownSec !== undefined && cooldownSec !== '') emailConfig.cooldownSec = Math.max(5, Number(cooldownSec) || 30);
+  if (typeof senderPassword === 'string' && senderPassword.length > 0) {
+    emailConfig.senderPassword = senderPassword;
+  }
+  if (enabled !== undefined) emailConfig.enabled = Boolean(enabled);
+
+  if (emailConfig.enabled && !emailConfig.senderEmail) {
+    emailConfig.enabled = false;
+    return res.status(400).json({ error: 'Sender email address is required to enable email alerts.', config: getSafeEmailConfig() });
+  }
+
+  res.json({ success: true, config: getSafeEmailConfig() });
+});
+
+app.post('/api/email-test', async (req, res) => {
+  const body = req.body || {};
+  const senderEmail = (body.senderEmail !== undefined ? String(body.senderEmail) : emailConfig.senderEmail).trim();
+  const senderPassword = (typeof body.senderPassword === 'string' && body.senderPassword.length > 0)
+    ? body.senderPassword
+    : emailConfig.senderPassword;
+  const recipientEmail = (body.recipientEmail !== undefined ? String(body.recipientEmail) : emailConfig.recipientEmail).trim() || senderEmail;
+  const smtpHost = (body.smtpHost !== undefined ? String(body.smtpHost) : emailConfig.smtpHost).trim();
+  const smtpPort = Number(body.smtpPort || emailConfig.smtpPort) || 587;
+
+  if (!senderEmail) {
+    return res.status(400).json({ error: 'Enter a sender email address first.' });
+  }
+
+  const result = await sendEmailViaPython({
+    senderEmail,
+    senderPassword,
+    recipientEmail,
+    smtpHost,
+    smtpPort,
+    alert: {
+      cameraName: 'NIGRANI System Test',
+      type: 'test_alert',
+      severity: 'warning',
+      timestamp: new Date().toLocaleTimeString(),
+      message: 'Test alert from NIGRANI email notification pipeline.'
+    }
+  });
+
+  if (!result.ok) {
+    return res.status(400).json({ ok: false, error: result.error });
+  }
+
+  res.json({ ok: true, message: `Test email sent from ${senderEmail} to ${recipientEmail}.` });
+});
+
+app.get('/api/email-logs', (req, res) => {
+  res.json(emailLogs);
 });
 
 // Static Production Files

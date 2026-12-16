@@ -394,6 +394,7 @@ def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, 
             person_centers = []
             vehicle_count = 0
             bag_count = 0
+            weapon_count = 0
             max_bag_duration = 0.0
             matched_bag_ids = set()
             alerts = []
@@ -459,6 +460,8 @@ def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, 
 
                         if class_name == "person":
                             person_centers.append((cx, cy))
+                        elif class_name == "possible_weapon":
+                            weapon_count += 1
                         elif class_name in VEHICLE_CLASSES:
                             vehicle_count += 1
                         elif class_name == "bag":
@@ -557,6 +560,13 @@ def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, 
                     "durationSec": round(max_bag_duration, 1),
                     "thresholdSec": bag_limit_sec,
                     "message": f"BAG ALERT: Bag in frame for {int(max_bag_duration)}s (limit: {bag_limit_sec}s)"
+                })
+
+            if weapon_count > 0:
+                alerts.append({
+                    "type": "possible_weapon",
+                    "severity": "warning",
+                    "message": f"POSSIBLE WEAPON: {weapon_count} item(s) detected - human verification required"
                 })
 
             ai_elapsed = max(0.001, time.time() - now)

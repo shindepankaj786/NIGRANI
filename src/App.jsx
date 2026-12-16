@@ -101,6 +101,19 @@ export default function App() {
   const [snapshotData, setSnapshotData] = useState(null);
   const [showDebug, setShowDebug] = useState(false);
 
+  // Email Alert Pipeline State
+  const [emailEnabled, setEmailEnabled] = useState(false);
+  const [senderEmail, setSenderEmail] = useState('');
+  const [senderPassword, setSenderPassword] = useState('');
+  const [hasSavedPassword, setHasSavedPassword] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [smtpHost, setSmtpHost] = useState('');
+  const [smtpPort, setSmtpPort] = useState(587);
+  const [emailCooldownSec, setEmailCooldownSec] = useState(30);
+  const [emailNotice, setEmailNotice] = useState(null);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [lastEmailStatus, setLastEmailStatus] = useState(null);
+
   const eventSourceRef = useRef(null);
   const activeCamIdRef = useRef(activeCamId);
   activeCamIdRef.current = activeCamId;
@@ -174,11 +187,31 @@ export default function App() {
       } catch { /* ignore */ }
     });
 
+    es.addEventListener('email_status', (e) => {
+      try {
+        const status = JSON.parse(e.data);
+        setLastEmailStatus(status);
+      } catch { /* ignore */ }
+    });
+
     eventSourceRef.current = es;
   }, []);
 
   useEffect(() => {
     connectSSE();
+    fetch('/api/email-config')
+      .then(r => r.ok ? r.json() : null)
+      .then(cfg => {
+        if (!cfg) return;
+        setEmailEnabled(Boolean(cfg.enabled));
+        setSenderEmail(cfg.senderEmail || '');
+        setRecipientEmail(cfg.recipientEmail || '');
+        setSmtpHost(cfg.smtpHost || '');
+        setSmtpPort(cfg.smtpPort || 587);
+        setEmailCooldownSec(cfg.cooldownSec || 30);
+        setHasSavedPassword(Boolean(cfg.hasPassword));
+      })
+      .catch(() => {});
     return () => {
       if (eventSourceRef.current) eventSourceRef.current.close();
     };
@@ -295,6 +328,73 @@ export default function App() {
       else next.add(name);
       return next;
     });
+  };
+
+  const handleSaveEmailConfig = async (nextEnabled = emailEnabled) => {
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      const res = await fetch('/api/email-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: nextEnabled,
+          senderEmail: senderEmail.trim(),
+          senderPassword,
+          recipientEmail: recipientEmail.trim(),
+          smtpHost: smtpHost.trim(),
+          smtpPort: Number(smtpPort) || 587,
+          cooldownSec: Number(emailCooldownSec) || 30
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.config) setEmailEnabled(Boolean(data.config.enabled));
+        setEmailNotice({ ok: false, text: data.error || 'Failed to save email settings.' });
+      } else {
+        setEmailEnabled(Boolean(data.config.enabled));
+        setHasSavedPassword(Boolean(data.config.hasPassword));
+        setSenderPassword('');
+        setEmailNotice({
+          ok: true,
+          text: data.config.enabled
+            ? `Active: alerts email from ${data.config.senderEmail}`
+            : 'Email settings saved (currently paused).'
+        });
+      }
+    } catch (err) {
+      setEmailNotice({ ok: false, text: err.message });
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    setEmailBusy(true);
+    setEmailNotice(null);
+    try {
+      const res = await fetch('/api/email-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderEmail: senderEmail.trim(),
+          senderPassword,
+          recipientEmail: recipientEmail.trim(),
+          smtpHost: smtpHost.trim(),
+          smtpPort: Number(smtpPort) || 587
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEmailNotice({ ok: false, text: data.error || 'Test email failed.' });
+      } else {
+        setEmailNotice({ ok: true, text: data.message || 'Test email sent.' });
+      }
+    } catch (err) {
+      setEmailNotice({ ok: false, text: err.message });
+    } finally {
+      setEmailBusy(false);
+    }
   };
 
   const activeFeed = cameraFeeds[activeCamId] || {};
@@ -567,6 +667,134 @@ export default function App() {
               * Possible weapons require verification; custom-train for dedicated tempo labels.
             </div>
           </div>
+
+          <div className="section">
+            <div className="section__header">
+              <span className="section__title">04 · Email Alerts</span>
+              <button
+                type="button"
+                className={`btn btn--sm ${emailEnabled ? 'btn--primary' : 'btn--secondary'}`}
+                onClick={() => {
+                  const next = !emailEnabled;
+                  setEmailEnabled(next);
+                  handleSaveEmailConfig(next);
+                }}
+              >
+                {emailEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="cam-config-box">
+              <div className="field">
+                <label className="field__label" htmlFor="sender-email">Sender Email Address</label>
+                <input
+                  id="sender-email"
+                  className="input input--mono"
+                  type="email"
+                  placeholder="sender@gmail.com"
+                  value={senderEmail}
+                  onChange={e => setSenderEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label className="field__label" htmlFor="sender-pass">
+                  <span>SMTP / App Password</span>
+                  {hasSavedPassword && <span style={{ color: 'var(--green)', fontSize: 10 }}>Saved</span>}
+                </label>
+                <input
+                  id="sender-pass"
+                  className="input input--mono"
+                  type="password"
+                  placeholder={hasSavedPassword ? 'Leave blank to keep saved' : 'Gmail 16-char App Password'}
+                  value={senderPassword}
+                  onChange={e => setSenderPassword(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label className="field__label" htmlFor="recipient-email">Recipient Email (optional)</label>
+                <input
+                  id="recipient-email"
+                  className="input input--mono"
+                  type="email"
+                  placeholder="Defaults to sender email"
+                  value={recipientEmail}
+                  onChange={e => setRecipientEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="btn-row" style={{ marginBottom: 10 }}>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label className="field__label" htmlFor="smtp-host">SMTP Host</label>
+                  <input
+                    id="smtp-host"
+                    className="input input--mono"
+                    type="text"
+                    placeholder="auto (gmail)"
+                    value={smtpHost}
+                    onChange={e => setSmtpHost(e.target.value)}
+                  />
+                </div>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label className="field__label" htmlFor="smtp-port">Port / Cooldown</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                    <input
+                      id="smtp-port"
+                      className="input input--mono"
+                      type="number"
+                      value={smtpPort}
+                      onChange={e => setSmtpPort(e.target.value)}
+                      title="SMTP Port (587 STARTTLS or 465 SSL)"
+                    />
+                    <input
+                      id="email-cooldown"
+                      className="input input--mono"
+                      type="number"
+                      min="5"
+                      value={emailCooldownSec}
+                      onChange={e => setEmailCooldownSec(e.target.value)}
+                      title="Cooldown seconds per alert type"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="btn-row">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  disabled={emailBusy}
+                  onClick={() => handleSaveEmailConfig(emailEnabled)}
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  disabled={emailBusy}
+                  onClick={handleSendTestEmail}
+                >
+                  Test Email
+                </button>
+              </div>
+            </div>
+
+            {emailNotice && (
+              <div
+                className={emailNotice.ok ? 'latest-box' : 'error-banner'}
+                style={{
+                  marginTop: 8,
+                  padding: '6px 8px',
+                  fontSize: 11,
+                  color: emailNotice.ok ? 'var(--green)' : undefined,
+                  borderColor: emailNotice.ok ? 'rgba(34, 255, 102, 0.4)' : undefined
+                }}
+              >
+                {emailNotice.text}
+              </div>
+            )}
+          </div>
         </aside>
 
         {/* Center Video Workspace */}
@@ -733,14 +961,31 @@ export default function App() {
             </div>
           </div>
 
-          {alertLog.length > 0 && (
+          {(alertLog.length > 0 || lastEmailStatus) && (
             <div className="section">
               <div className="section__header">
                 <span className="section__title">Alerts ({alertLog.length})</span>
-                <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAlertLog([])}>
-                  Clear
-                </button>
+                {alertLog.length > 0 && (
+                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAlertLog([])}>
+                    Clear
+                  </button>
+                )}
               </div>
+              {lastEmailStatus && (
+                <div
+                  className="field__hint"
+                  style={{
+                    marginTop: 0,
+                    marginBottom: 8,
+                    color: lastEmailStatus.ok ? 'var(--green)' : 'var(--red)',
+                    fontFamily: 'JetBrains Mono, monospace'
+                  }}
+                >
+                  {lastEmailStatus.ok
+                    ? `Email sent → ${lastEmailStatus.to} (${lastEmailStatus.timestamp})`
+                    : `Email failed: ${lastEmailStatus.error}`}
+                </div>
+              )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 130, overflowY: 'auto' }}>
                 {alertLog.map(a => (
                   <div key={a.id} className="error-banner" style={{ marginTop: 0 }}>
