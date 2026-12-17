@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Watchlist from './Watchlist';
 
 const Icons = {
   Eye: () => (
@@ -389,6 +390,7 @@ export default function App() {
         setEmailNotice({ ok: false, text: data.error || 'Test email failed.' });
       } else {
         setEmailNotice({ ok: true, text: data.message || 'Test email sent.' });
+        if (data.config) { setEmailEnabled(Boolean(data.config.enabled)); setHasSavedPassword(Boolean(data.config.hasPassword)); }
       }
     } catch (err) {
       setEmailNotice({ ok: false, text: err.message });
@@ -518,7 +520,7 @@ export default function App() {
                   id="rtsp-url"
                   className="input input--mono"
                   type="text"
-                  placeholder="rtsp://... or 0"
+                  placeholder="Phone: 192.168.1.20:8080  ·  CCTV: rtsp://...  ·  Webcam: 0"
                   value={rtspUrl}
                   onChange={e => {
                     const val = e.target.value;
@@ -795,6 +797,8 @@ export default function App() {
               </div>
             )}
           </div>
+
+          <Watchlist />
         </aside>
 
         {/* Center Video Workspace */}
@@ -832,12 +836,14 @@ export default function App() {
                   <div className="empty-state">
                     <div className="empty-state__icon"><Icons.Camera /></div>
                     <div className="empty-state__title">
-                      {isConnecting ? 'Connecting to Camera...' : 'No Active Stream'}
+                      {isConnecting ? 'Connecting to Camera...' : activeFeed.state === 'error' ? 'Could not connect' : 'No Active Stream'}
                     </div>
-                    <div className="empty-state__desc">
+                    <div className="empty-state__desc" style={activeFeed.state === 'error' ? { color: 'var(--red)' } : undefined}>
                       {isConnecting
                         ? activeFeed.message || 'Opening video stream and loading YOLOv8...'
-                        : 'Select a camera on the left and click Connect to start real-time detection.'}
+                        : activeFeed.state === 'error' && activeFeed.message
+                          ? activeFeed.message
+                          : 'Select a camera on the left and click Connect to start real-time detection.'}
                     </div>
                   </div>
                 )}
@@ -986,10 +992,14 @@ export default function App() {
                     : `Email failed: ${lastEmailStatus.error}`}
                 </div>
               )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 130, overflowY: 'auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
                 {alertLog.map(a => (
                   <div key={a.id} className="error-banner" style={{ marginTop: 0 }}>
                     <div style={{ fontWeight: 600 }}>{a.cameraName || 'Camera'} · {a.timestamp}</div>
+                    {a.faceImage && (
+                      <img src={a.faceImage} alt={a.personName || 'face'}
+                        style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6, margin: '4px 0' }} />
+                    )}
                     <div>{a.message}</div>
                   </div>
                 ))}
@@ -1051,7 +1061,7 @@ export default function App() {
                 id="new-cam-url"
                 className="input input--mono"
                 required
-                placeholder="rtsp://192.168.1.100:554/stream or 0"
+                placeholder="Phone: 192.168.1.20:8080  ·  CCTV: rtsp://...  ·  Webcam: 0"
                 value={newCamUrl}
                 onChange={e => setNewCamUrl(e.target.value)}
               />

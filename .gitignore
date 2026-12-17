@@ -23,3 +23,10 @@ runs
 *.njsproj
 *.sln
 *.sw?
+.venv/
+node_modules/
+dist/
+server/watchlist/*
+!server/watchlist/.gitignore
+__pycache__/
+server/email_config.json
