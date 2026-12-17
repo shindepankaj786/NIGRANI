@@ -3,15 +3,47 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
+import fs from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Python to run the AI with, on Windows, macOS and Linux: NIGRANI_PYTHON if set, else the
+// project's own .venv, else "python" on Windows and "python3" elsewhere.
+const PYTHON = (() => {
+  if (process.env.NIGRANI_PYTHON) return process.env.NIGRANI_PYTHON;
+  const venv = process.platform === 'win32'
+    ? path.resolve(__dirname, '..', '.venv', 'Scripts', 'python.exe')
+    : path.resolve(__dirname, '..', '.venv', 'bin', 'python');
+  if (fs.existsSync(venv)) return venv;
+  return process.platform === 'win32' ? 'python' : 'python3';
+})();
+console.log(`[NIGRANI] Python: ${PYTHON}`);
+
+// Run server/face_watch.py with a command and a JSON payload; resolves to its JSON answer.
+function runFaceWatch(command, payload = {}) {
+  return new Promise((resolve) => {
+    const proc = spawn(PYTHON, [path.join(__dirname, 'face_watch.py'), command], { stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    proc.stdout.on('data', (d) => { out += d.toString(); });
+    proc.stderr.on('data', (d) => { err += d.toString(); });
+    proc.on('error', (e) => resolve({ ok: false, error: `Could not start Python: ${e.message}` }));
+    proc.on('close', () => {
+      try { resolve(JSON.parse(out.trim() || '{}')); }
+      catch { resolve({ ok: false, error: err.trim().split('\n').pop() || 'Face tool failed.' }); }
+    });
+    proc.stdin.write(JSON.stringify(payload));
+    proc.stdin.end();
+  });
+}
+
 const app = express();
-const PORT = process.env.PORT || 5000;
+// macOS uses port 5000 for AirPlay Receiver, so NIGRANI uses 5050 there.
+const PORT = process.env.PORT || (process.platform === 'darwin' ? 5050 : 5000);
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '15mb' })); // watchlist photos are sent as base64
 
 // ==========================================
 // MULTI-CAMERA & SERVER STATE
@@ -37,6 +69,20 @@ let emailConfig = {
   cooldownSec: 30
 };
 
+// Email settings are saved in server/email_config.json (this computer only, not in git),
+// so a restart does not silently switch alert emails off.
+const EMAIL_CONFIG_FILE = path.join(__dirname, 'email_config.json');
+try {
+  if (fs.existsSync(EMAIL_CONFIG_FILE)) {
+    emailConfig = { ...emailConfig, ...JSON.parse(fs.readFileSync(EMAIL_CONFIG_FILE, 'utf8')) };
+    console.log(`[NIGRANI Email] Loaded saved settings (alerts ${emailConfig.enabled ? 'ON' : 'OFF'})`);
+  }
+} catch (e) { console.error(`[NIGRANI Email] Could not read saved settings: ${e.message}`); }
+function saveEmailConfig() {
+  try { fs.writeFileSync(EMAIL_CONFIG_FILE, JSON.stringify(emailConfig, null, 1), { mode: 0o600 }); }
+  catch (e) { console.error(`[NIGRANI Email] Could not save settings: ${e.message}`); }
+}
+
 function getSafeEmailConfig() {
   return {
     enabled: emailConfig.enabled,
@@ -52,7 +98,7 @@ function getSafeEmailConfig() {
 function sendEmailViaPython(payload) {
   return new Promise((resolve) => {
     const scriptPath = path.join(__dirname, 'email_notifier.py');
-    const proc = spawn('python', [scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const proc = spawn(PYTHON, [scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
 
@@ -81,7 +127,8 @@ function sendEmailViaPython(payload) {
 async function dispatchAlertEmail(alert, imageBase64 = '') {
   if (!emailConfig.enabled || !emailConfig.senderEmail) return;
 
-  const key = `${alert.cameraId || 'cam'}:${alert.type || 'alert'}`;
+  // one email per camera + alert type (+ person, so two wanted people both get emailed) per cooldown
+  const key = `${alert.cameraId || 'cam'}:${alert.type || 'alert'}:${alert.personName || ''}`;
   const nowMs = Date.now();
   const cooldownMs = Math.max(5, Number(emailConfig.cooldownSec) || 30) * 1000;
 
@@ -206,12 +253,12 @@ app.post('/api/connect', (req, res) => {
     '--bag-timer', String(cameraConfig.bagAlertSeconds)
   ];
 
-  console.log(`[NIGRANI] Starting camera [${id}]: python ${args.join(' ')}`);
+  console.log(`[NIGRANI] Starting camera [${id}]: ${PYTHON} ${args.join(' ')}`);
 
   broadcast('status', { id, state: 'connecting', message: `Connecting ${cameraConfig.name}...` });
 
   try {
-    const proc = spawn('python', args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const proc = spawn(PYTHON, args, { stdio: ['pipe', 'pipe', 'pipe'] });
 
     activeCameras[id] = {
       process: proc,
@@ -235,7 +282,7 @@ app.post('/api/connect', (req, res) => {
             if (msg.alerts && msg.alerts.length > 0) {
               const nowMs = Date.now();
               msg.alerts.forEach(a => {
-                const key = `${id}:${a.type}`;
+                const key = `${id}:${a.type}:${a.personName || ''}`;
                 if (!lastAlertTime[key] || nowMs - lastAlertTime[key] >= 4000) {
                   lastAlertTime[key] = nowMs;
                   const newAlert = {
@@ -338,6 +385,21 @@ app.post('/api/stop', (req, res) => {
 });
 
 // Get Alerts Endpoint
+// ---- Watchlist (wanted persons). Photos and faceprints stay in server/watchlist/ on this computer.
+app.get('/api/watchlist', async (req, res) => {
+  res.json(await runFaceWatch('list'));
+});
+
+app.post('/api/watchlist', async (req, res) => {
+  const { name, imageBase64 } = req.body || {};
+  const result = await runFaceWatch('enroll', { name, imageBase64 });
+  res.status(result.ok ? 200 : 400).json(result);
+});
+
+app.delete('/api/watchlist/:id', async (req, res) => {
+  res.json(await runFaceWatch('remove', { id: req.params.id }));
+});
+
 app.get('/api/alerts', (req, res) => {
   res.json(globalAlerts);
 });
@@ -365,6 +427,7 @@ app.post('/api/email-config', (req, res) => {
     return res.status(400).json({ error: 'Sender email address is required to enable email alerts.', config: getSafeEmailConfig() });
   }
 
+  saveEmailConfig();
   res.json({ success: true, config: getSafeEmailConfig() });
 });
 
@@ -401,7 +464,14 @@ app.post('/api/email-test', async (req, res) => {
     return res.status(400).json({ ok: false, error: result.error });
   }
 
-  res.json({ ok: true, message: `Test email sent from ${senderEmail} to ${recipientEmail}.` });
+  // A working test means these are the right settings: keep them and switch alert emails on.
+  Object.assign(emailConfig, { senderEmail, senderPassword, recipientEmail, smtpHost, smtpPort, enabled: true });
+  saveEmailConfig();
+  res.json({
+    ok: true,
+    message: `Test email sent from ${senderEmail} to ${recipientEmail}. Alert emails are now ON (max one per alert type every ${emailConfig.cooldownSec}s).`,
+    config: getSafeEmailConfig()
+  });
 });
 
 app.get('/api/email-logs', (req, res) => {

@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: `http://localhost:${process.env.PORT || (process.platform === 'darwin' ? 5050 : 5000)}`,
         changeOrigin: true,
         secure: false,
       }

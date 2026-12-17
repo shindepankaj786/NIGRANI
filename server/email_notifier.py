@@ -55,7 +55,9 @@ def send_email(payload):
     message_text = str(alert.get("message") or "Security alert triggered.")
 
     msg = EmailMessage()
-    msg["Subject"] = f"[NIGRANI {severity}] {alert_type} - {camera_name}"
+    person = str(alert.get("personName") or "").strip()
+    msg["Subject"] = (f"[NIGRANI {severity}] WANTED PERSON: possible {person} - {camera_name}" if person
+                      else f"[NIGRANI {severity}] {alert_type} - {camera_name}")
     msg["From"] = f"NIGRANI Alerts <{sender_email}>"
     msg["To"] = recipient_email
 
@@ -94,6 +96,10 @@ def send_email(payload):
         raw_b64 = image_b64.split(",", 1)[-1]
         img_bytes = base64.b64decode(raw_b64)
         msg.add_attachment(img_bytes, maintype="image", subtype="jpeg", filename="nigrani_alert.jpg")
+    face_b64 = str(alert.get("faceImage") or "")
+    if face_b64:
+        msg.add_attachment(base64.b64decode(face_b64.split(",", 1)[-1]), maintype="image", subtype="jpeg",
+                           filename="nigrani_face.jpg")
 
     context = ssl.create_default_context()
     try:

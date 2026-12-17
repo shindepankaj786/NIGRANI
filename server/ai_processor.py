@@ -13,8 +13,30 @@ import queue
 import traceback
 import os
 
+import errno
+import ipaddress
+import re
+import socket
+from urllib.parse import urlsplit
+
+# Low-latency FFmpeg options for network cameras: TCP (survives lossy Wi-Fi), no buffering,
+# and a 5 s timeout so a wrong address fails quickly instead of hanging. Set before cv2 loads.
+os.environ.setdefault(
+    "OPENCV_FFMPEG_CAPTURE_OPTIONS",
+    "rtsp_transport;tcp|fflags;nobuffer|flags;low_delay|max_delay;500000|timeout;5000000|stimeout;5000000",
+)
+
 import cv2
 import numpy as np
+
+# Wanted-person detection (server/face_watch.py). Optional: the app runs without it.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from face_watch import FaceWatch
+except Exception as _e:  # noqa: BLE001
+    FaceWatch = None
+    sys.stderr.write(f"[NIGRANI] Face matching unavailable: {_e}\n")
+FACE_INTERVAL = 0.4  # seconds between face checks
 
 model = None
 model_device = "cpu"
@@ -176,9 +198,13 @@ def load_model():
         import torch
         from ultralytics import YOLO
 
-        if torch.cuda.is_available():
+        if torch.cuda.is_available():          # NVIDIA GPU (Windows / Linux)
             model_device = 0
             use_half = True
+        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available() \
+                and os.environ.get("NIGRANI_DEVICE", "") != "cpu":   # Apple Silicon GPU (macOS)
+            model_device = "mps"
+            use_half = False
         else:
             model_device = "cpu"
             use_half = False
@@ -211,7 +237,14 @@ def load_model():
             raise last_err or RuntimeError("No YOLO model weights found.")
 
         blank = np.zeros((640, 640, 3), dtype=np.uint8)
-        model.predict(blank, imgsz=640, device=model_device, half=use_half, verbose=False)
+        try:
+            model.predict(blank, imgsz=640, device=model_device, half=use_half, verbose=False)
+        except Exception as err:  # e.g. an Apple GPU the installed torch cannot use: fall back to CPU
+            if model_device == "cpu":
+                raise
+            sys.stderr.write(f"[NIGRANI] {model_device} failed ({err}); using CPU\n")
+            model_device, use_half = "cpu", False
+            model.predict(blank, imgsz=640, device=model_device, half=use_half, verbose=False)
         emit("status", {"message": f"AI Engine ready ({model_name_loaded} on {model_device}).", "state": "ready"})
         return True
     except Exception as e:
@@ -278,14 +311,77 @@ def _stdin_reader(cmd_queue):
             break
 
 
+def normalize_source(src):
+    """Fix the usual address mistakes, e.g. for the phone app "IP Webcam":
+    192.168.1.20:8080 / http://192.168.1.20:8080 / .../ -> http://192.168.1.20:8080/video"""
+    s = str(src).strip().strip('"').strip("'")
+    if s.isdigit() or os.path.exists(s):
+        return s                                   # webcam index or a video file
+    if re.match(r"^\d{1,3}(\.\d{1,3}){3}(:\d+)?(/.*)?$", s):
+        s = "http://" + s                          # bare IP address: assume the phone app
+    try:
+        u = urlsplit(s)
+    except ValueError:
+        return s
+    if u.scheme in ("http", "https") and u.path in ("", "/"):
+        s = s.rstrip("/") + "/video"               # IP Webcam serves its video at /video
+    return s
+
+
+def _is_private(host):
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return host.endswith(".local")
+
+
+def diagnose_network(source, timeout=3.0):
+    """Explain why a stream could not be opened, in words a person can act on."""
+    if str(source).isdigit():
+        return ("Could not open the webcam. On macOS, allow camera access for the app you started NIGRANI from "
+                "(System Settings > Privacy & Security > Camera), then restart it.")
+    if os.path.exists(str(source)):
+        return "Could not read that video file."
+    try:
+        url = urlsplit(source)
+        host = url.hostname
+        port = url.port or {"rtsp": 554, "rtsps": 322, "https": 443}.get(url.scheme, 80)
+    except ValueError:
+        host = None
+    if not host:
+        return ("That address is not valid. Phone (IP Webcam app): http://192.168.1.20:8080/video  "
+                "CCTV: rtsp://user:pass@192.168.1.64:554/...")
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            pass
+    except socket.gaierror:
+        return f"Cannot find '{host}'. Check the spelling, or use the device's IP address."
+    except socket.timeout:
+        return (f"No reply from {host}:{port}. Is the phone/camera on and on the SAME Wi-Fi? "
+                "Guest, college or office Wi-Fi often blocks devices from seeing each other - use a phone hotspot instead.")
+    except OSError as e:
+        if e.errno == errno.ECONNREFUSED:
+            return (f"Reached {host}, but nothing is listening on port {port}. "
+                    "Is 'Start server' pressed in the IP Webcam app, and is the port right (usually 8080)?")
+        if e.errno in (errno.EHOSTUNREACH, errno.ENETUNREACH) and sys.platform == "darwin" and _is_private(host):
+            return ("macOS is blocking local network access. System Settings > Privacy & Security > Local Network: "
+                    "switch on Terminal (or the app you started NIGRANI from), quit it fully, and start NIGRANI again.")
+        if e.errno in (errno.EHOSTUNREACH, errno.ENETUNREACH):
+            return f"No route to {host}. This computer and the camera are not on the same network."
+        return f"Cannot connect to {host}:{port} ({e.strerror or e})."
+    return (f"Connected to {host}:{port}, but it sent no video. Check the path after the port "
+            "(/video for IP Webcam) and the username and password.")
+
+
 def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, overcrowd_threshold=5, bag_alert_seconds=10):
     global running
 
-    emit("status", {"message": f"Connecting zero-latency stream: {rtsp_url}", "state": "connecting"})
+    rtsp_url = normalize_source(rtsp_url)
+    emit("status", {"message": f"Connecting to {rtsp_url}", "state": "connecting"})
 
     cam = ThreadedCamera(rtsp_url)
     if not cam.isOpened():
-        emit("error", {"message": "Unable to connect to camera stream. Check RTSP URL / index."})
+        emit("error", {"message": diagnose_network(rtsp_url)})
         return
 
     cam.start()
@@ -348,6 +444,14 @@ def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, 
     bag_match_dist = max(70, int(stream_width * 0.1))
 
     def _inference_worker():
+        face_watch = None
+        if FaceWatch is not None:
+            try:
+                face_watch = FaceWatch()
+            except Exception as e:  # noqa: BLE001
+                sys.stderr.write(f"[NIGRANI] Face matching failed to start: {e}\n")
+        last_face_time = 0.0
+        face_boxes = []
         tracked_bags = []
         next_bag_id = 1
         last_ai_seq = -1
@@ -568,6 +672,21 @@ def process_stream(rtsp_url, target_fps, confidence_threshold, enabled_classes, 
                     "severity": "warning",
                     "message": f"POSSIBLE WEAPON: {weapon_count} item(s) detected - human verification required"
                 })
+
+            if face_watch is not None and now - last_face_time >= FACE_INTERVAL:
+                last_face_time = now
+                try:
+                    face_boxes, new_alerts = face_watch.check(raw_frame)
+                    alerts.extend(new_alerts)
+                except Exception as e:  # noqa: BLE001 - never stop the camera over a face check
+                    sys.stderr.write(f"[NIGRANI] Face check failed: {e}\n")
+                    face_boxes = []
+            for fx1, fy1, fx2, fy2, fname, fscore in face_boxes:
+                draw_items.append((int(fx1 * display_scale), int(fy1 * display_scale),
+                                   int(fx2 * display_scale), int(fy2 * display_scale),
+                                   (0, 0, 255), f"WANTED? {fname} {int(fscore * 100)}% - VERIFY"))
+                detections.append({"class": "wanted person", "name": fname, "confidence": round(fscore, 2),
+                                   "bbox": {"x": fx1, "y": fy1, "width": fx2 - fx1, "height": fy2 - fy1}})
 
             ai_elapsed = max(0.001, time.time() - now)
             ai_fps = min(round(1.0 / ai_elapsed, 1), float(ai_fps_limit))
